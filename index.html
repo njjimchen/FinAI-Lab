@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinAI Lab | 智能风控教学实训平台</title>
+    <!-- 引入 Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <!-- 引入 Tailwind CSS (用于快速布局，模拟 Streamlit 样式) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #ffffff;
+            color: #31333F;
+        }
+        /* 模拟 Streamlit 侧边栏 */
+        .sidebar {
+            background-color: #F0F2F6;
+            width: 300px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 2rem 1rem;
+            overflow-y: auto;
+            border-right: 1px solid #E5E7EB;
+        }
+        /* 主内容区域 */
+        .main-content {
+            margin-left: 300px;
+            padding: 2rem 5rem;
+            max-width: 1200px;
+        }
+        /* 角色徽章 */
+        .role-badge {
+            background-color: #DBEAFE;
+            color: #1E40AF;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        /* 模拟 Streamlit 的卡片样式 */
+        .highlight-card {
+            background-color: #F3F4F6;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #3B82F6;
+            margin-bottom: 20px;
+        }
+        /* 导航菜单项 */
+        .nav-item {
+            display: block;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            color: #31333F;
+            transition: background 0.2s;
+        }
+        .nav-item:hover {
+            background-color: #E0E2E6;
+        }
+        .nav-item.active {
+            background-color: #E0E2E6;
+            font-weight: 600;
+        }
+        /* 按钮样式 */
+        .st-btn {
+            background-color: #FF4B4B;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            width: 100%;
+            transition: background 0.2s;
+        }
+        .st-btn:hover {
+            background-color: #FF3333;
+        }
+        .st-btn-secondary {
+            background-color: white;
+            color: #31333F;
+            border: 1px solid #D1D5DB;
+        }
+        .st-btn-secondary:hover {
+            border-color: #FF4B4B;
+            color: #FF4B4B;
+        }
+        /* 状态指示灯 */
+        .status-dot {
+            height: 10px;
+            width: 10px;
+            background-color: #bbb;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        .status-dot.success { background-color: #059669; }
+        
+        /* 隐藏/显示页面 */
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+
+        /* 表格样式 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .data-table th, .data-table td {
+            border: 1px solid #E5E7EB;
+            padding: 8px;
+            text-align: left;
+        }
+        .data-table th {
+            background-color: #F9FAFB;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <h1 class="text-2xl font-bold text-blue-900 mb-1">🏦 FinAI Lab</h1>
+        <div class="mb-6">身份: <span class="role-badge">风控实习生</span></div>
+        <hr class="border-gray-300 mb-6">
+
+        <div id="nav-menu">
+            <div class="nav-item active" onclick="switchPage('dashboard')">0. Dashboard (指挥中心)</div>
+            <div class="nav-item" onclick="switchPage('data-studio')">1. Data Studio (技术)</div>
+            <div class="nav-item" onclick="switchPage('algo-lab')">2. Algo Lab (原理)</div>
+            <div class="nav-item" onclick="switchPage('boardroom')">3. Boardroom (决策)</div>
+        </div>
+
+        <hr class="border-gray-300 my-6">
+
+        <div class="mb-4">
+            <div class="text-sm font-semibold mb-2">项目进度</div>
+            <div class="text-sm flex items-center mb-1">
+                <span id="status-clean" class="status-dot"></span> 数据清洗
+            </div>
+            <div class="text-sm flex items-center">
+                <span id="status-train" class="status-dot"></span> 模型训练
+            </div>
+        </div>
+
+        <div class="bg-blue-50 p-3 rounded text-xs text-blue-800 border border-blue-200 mt-auto">
+            💡 <b>教学提示：</b><br>
+            本平台旨在训练你的“AI协同能力”与“商业决策思维”。请按顺序完成任务。
+        </div>
+    </div>
+
+    <!-- 主内容 -->
+    <div class="main-content">
+        
+        <!-- Page 0: Dashboard -->
+        <div id="page-dashboard" class="page-section active">
+            <h2 class="text-4xl font-bold text-blue-900 mb-6">📊 Dashboard: 项目概览</h2>
+            
+            <div class="highlight-card">
+                <b>📩 来自首席风险官 (CRO) 的邮件：</b><br>
+                “这是我们本季度的贷款申请数据。坏账率最近在上升，我们需要一个新的AI模型来辅助审批。<br>
+                注意：不要只给我一个准确率数字，我要看到这个模型能帮银行<b>赚多少钱</b>。”
+            </div>
+
+            <h3 class="text-xl font-bold text-gray-700 mb-4">🚦 关键指标 (Current Baseline)</h3>
+            <div class="grid grid-cols-4 gap-4 mb-8">
+                <div class="bg-white p-4 rounded shadow-sm border">
+                    <div class="text-sm text-gray-500">申请人数</div>
+                    <div class="text-2xl font-bold">1,500 人</div>
+                    <div class="text-green-600 text-sm">New</div>
+                </div>
+                <div class="bg-white p-4 rounded shadow-sm border">
+                    <div class="text-sm text-gray-500">当前坏账率</div>
+                    <div class="text-2xl font-bold">12.4%</div>
+                    <div class="text-red-600 text-sm font-bold">+2.1% 🚨</div>
+                </div>
+                <div class="bg-white p-4 rounded shadow-sm border">
+                    <div class="text-sm text-gray-500">平均单笔贷款</div>
+                    <div class="text-2xl font-bold">¥ 15,200</div>
+                    <div class="text-gray-500 text-sm">Stable</div>
+                </div>
+                <div class="bg-white p-4 rounded shadow-sm border">
+                    <div class="text-sm text-gray-500">模型状态</div>
+                    <div id="dash-model-status" class="text-2xl font-bold text-gray-400">未构建</div>
+                    <div class="text-sm">Waiting</div>
+                </div>
+            </div>
+
+            <hr class="my-6">
+
+            <div class="grid grid-cols-3 gap-8">
+                <div class="col-span-1">
+                    <h3 class="text-lg font-bold mb-2">🗺️ 学习路径 (Biggs 闭环)</h3>
+                    <ul class="list-decimal list-inside text-gray-700 space-y-2">
+                        <li><b>技术实现</b>：清洗脏数据，提取特征。(Data Studio)</li>
+                        <li><b>算法原理</b>：训练逻辑回归，理解过拟合。(Algo Lab)</li>
+                        <li><b>业务决策</b>：权衡风险与收益，定下策略。(Boardroom)</li>
+                    </ul>
+                </div>
+                <div class="col-span-2">
+                    <div id="chart-dashboard-dist" style="width:100%;height:300px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page 1: Data Studio -->
+        <div id="page-data-studio" class="page-section">
+            <h2 class="text-4xl font-bold text-blue-900 mb-6">🛠️ Data Studio: 数据工程</h2>
+            
+            <div class="mb-4 border-b border-gray-200">
+                <ul class="flex flex-wrap -mb-px text-sm font-medium text-center" id="ds-tabs">
+                    <li class="mr-2">
+                        <button onclick="switchTab('ds', 'review')" class="ds-tab-btn inline-block p-4 border-b-2 border-blue-600 rounded-t-lg active text-blue-600" id="tab-btn-ds-review">📊 数据审查</button>
+                    </li>
+                    <li class="mr-2">
+                        <button onclick="switchTab('ds', 'clean')" class="ds-tab-btn inline-block p-4 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300 rounded-t-lg" id="tab-btn-ds-clean">🧹 AI 协同清洗</button>
+                    </li>
+                </ul>
+            </div>
+
+            <div id="tab-content-ds-review">
+                <h3 class="text-lg font-bold mb-3">原始数据集 (Raw Data)</h3>
+                <div class="overflow-x-auto mb-4">
+                    <table class="data-table" id="raw-data-table">
+                        <!-- JS populate -->
+                    </table>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-red-50 text-red-700 p-4 rounded border border-red-200">
+                        ⚠️ 发现缺失值：Income 列缺失 <b>51</b> 条数据
+                    </div>
+                    <div class="bg-red-50 text-red-700 p-4 rounded border border-red-200">
+                        ⚠️ 发现异常值：Age 列最大值为 <b>148</b> (人类不可能这么长寿)
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-content-ds-clean" class="hidden">
+                <div class="grid grid-cols-2 gap-8">
+                    <!-- Chat UI -->
+                    <div class="border rounded-lg p-4 bg-gray-50">
+                        <h4 class="font-bold mb-4">🤖 AI 助手</h4>
+                        <div class="mb-4">
+                            <input type="text" id="ai-input-clean" class="w-full p-2 border rounded" value="请帮我检查数据中的异常值并给出清洗代码。" readonly>
+                        </div>
+                        <button onclick="askAI('clean')" class="st-btn st-btn-secondary w-auto px-4 py-2 text-sm">发送指令</button>
+                        
+                        <div id="ai-response-clean" class="mt-4 p-3 bg-blue-50 text-sm text-gray-800 rounded hidden">
+                            <!-- AI response content -->
+                        </div>
+                    </div>
+
+                    <!-- Operation UI -->
+                    <div>
+                        <h4 class="font-bold mb-4">⚙️ 操作台</h4>
+                        <div class="bg-yellow-50 p-3 rounded text-sm text-yellow-800 mb-4 border border-yellow-200">
+                            作为分析师，你需要审核AI的代码，而不是盲目执行。
+                        </div>
+                        <button id="btn-execute-clean" onclick="executeClean()" class="st-btn mb-4">执行清洗策略 (Execute)</button>
+                        
+                        <div id="clean-success-msg" class="hidden bg-green-50 text-green-700 p-4 rounded border border-green-200">
+                            ✅ 清洗完成！剩余数据量：1438 条。已解锁下一关。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page 2: Algo Lab -->
+        <div id="page-algo-lab" class="page-section">
+            <h2 class="text-4xl font-bold text-blue-900 mb-6">🧪 Algo Lab: 算法实验室</h2>
+            
+            <div id="algo-lock-msg" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <strong class="font-bold">🔒 已锁定!</strong>
+                <span class="block sm:inline">请先完成 Data Studio 的数据清洗任务。</span>
+            </div>
+
+            <div id="algo-content" class="hidden">
+                <div class="grid grid-cols-3 gap-8">
+                    <div class="col-span-1">
+                        <h3 class="text-xl font-bold mb-4">🎛️ 超参数调优</h3>
+                        <p class="text-sm text-gray-600 mb-4">调整 <b>Logistic Regression</b> 的正则化强度 (C)。</p>
+                        
+                        <div class="mb-6">
+                            <label for="c-slider" class="block mb-2 text-sm font-medium text-gray-900">正则化强度 C (Log Scale)</label>
+                            <input type="range" id="c-slider" min="0" max="5" step="1" value="3" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                <span>0.001</span><span>0.01</span><span>0.1</span><span>1.0</span><span>10.0</span><span>100</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">当前选择: <span id="c-value-display" class="font-bold text-blue-600">1.0</span></p>
+                        </div>
+                        <div class="text-xs text-gray-500 mb-6">
+                            C 越小 = 正则化越强 (模型越简单)<br>
+                            C 越大 = 正则化越弱 (模型越复杂)
+                        </div>
+
+                        <button onclick="trainModel()" class="st-btn">训练模型 (Train)</button>
+
+                        <div class="mt-8 border-t pt-4">
+                            <div class="text-sm font-bold cursor-pointer text-gray-600 hover:text-blue-600" onclick="document.getElementById('algo-ai-exp').classList.toggle('hidden')">🤔 为什么准确率不是越高越好？ ▼</div>
+                            <div id="algo-ai-exp" class="hidden mt-2 text-sm bg-gray-50 p-2 rounded">
+                                <b>AI 知识点解析</b>：<br>
+                                正则化 (Regularization) 就像是给模型加的“紧箍咒”。<br>
+                                • 当 C值很大时：紧箍咒很松，容易<b>过拟合</b>。<br>
+                                • 当 C值很小时：紧箍咒很紧，容易<b>欠拟合</b>。<br>
+                                目标是找到测试集表现最高的平衡点。
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-span-2">
+                        <div id="train-results" class="hidden">
+                            <h3 class="text-lg font-bold mb-4">📈 模型表现</h3>
+                            <div class="grid grid-cols-2 gap-4 mb-6">
+                                <div class="bg-gray-50 p-4 rounded text-center">
+                                    <div class="text-gray-500 text-sm">训练集准确率</div>
+                                    <div id="res-train-acc" class="text-2xl font-bold">--</div>
+                                </div>
+                                <div class="bg-gray-50 p-4 rounded text-center">
+                                    <div class="text-gray-500 text-sm">测试集准确率</div>
+                                    <div id="res-test-acc" class="text-2xl font-bold">--</div>
+                                    <div id="res-status" class="text-xs font-bold mt-1"></div>
+                                </div>
+                            </div>
+                            <div id="chart-feature-imp" style="width:100%;height:300px;"></div>
+                        </div>
+                        <div id="train-placeholder" class="flex items-center justify-center h-64 bg-gray-50 border border-dashed border-gray-300 rounded text-gray-400">
+                            👈 请点击左侧按钮开始训练模型
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page 3: Boardroom -->
+        <div id="page-boardroom" class="page-section">
+            <h2 class="text-4xl font-bold text-blue-900 mb-6">💼 Boardroom: 决策模拟室</h2>
+
+            <div id="board-lock-msg" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <strong class="font-bold">🔒 已锁定!</strong>
+                <span class="block sm:inline">请先在 Algo Lab 完成模型训练。</span>
+            </div>
+
+            <div id="board-content" class="hidden">
+                <div class="highlight-card">
+                    <b>🎯 最终任务：</b><br>
+                    利用你训练好的模型，设定一个<b>审批阈值 (Threshold)</b>。<br>
+                    你的目标是最大化银行的<b>净利润</b>，而不是准确率。
+                </div>
+
+                <div class="bg-white border rounded p-4 mb-6">
+                    <div class="text-sm font-bold text-gray-700 mb-2">⚙️ 调整商业参数 (Market Conditions)</div>
+                    <div class="grid grid-cols-2 gap-8">
+                        <div>
+                            <label class="text-xs text-gray-500">每笔成功贷款的利息收益 (+)</label>
+                            <input type="number" id="profit-per-loan" value="2000" class="w-full p-2 border rounded" onchange="updateBoardroom()">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500">每笔坏账的本金损失 (-)</label>
+                            <input type="number" id="loss-per-default" value="10000" class="w-full p-2 border rounded" onchange="updateBoardroom()">
+                        </div>
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-bold mb-4">🎚️ 决策控制台</h3>
+                <div class="mb-8 px-4">
+                    <label class="block mb-2 font-medium">风险拒绝阈值 (如果违约概率 > X，则拒贷)</label>
+                    <input type="range" id="threshold-slider" min="0" max="100" value="50" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="updateBoardroom()">
+                    <div class="text-center mt-2">当前阈值: <span id="thresh-val" class="font-bold text-blue-600">0.50</span></div>
+                </div>
+
+                <hr class="mb-6">
+
+                <div class="grid grid-cols-4 gap-4 mb-8 text-center">
+                    <div>
+                        <div class="text-gray-500 text-sm">放贷数量</div>
+                        <div id="res-loans-given" class="text-xl font-bold">--</div>
+                    </div>
+                    <div>
+                        <div class="text-gray-500 text-sm">产生坏账 (Risk)</div>
+                        <div id="res-defaults" class="text-xl font-bold text-red-600">--</div>
+                    </div>
+                    <div>
+                        <div class="text-gray-500 text-sm">误杀优质客户</div>
+                        <div id="res-missed" class="text-xl font-bold text-gray-600">--</div>
+                    </div>
+                    <div>
+                        <div class="text-gray-500 text-sm">💰 最终净利润</div>
+                        <div id="res-profit" class="text-2xl font-bold">--</div>
+                    </div>
+                </div>
+
+                <h3 class="text-lg font-bold mb-4">🔍 利润全景图 (Global Profit Analysis)</h3>
+                <div id="chart-profit-curve" style="width:100%;height:400px;"></div>
+
+                <div class="mt-8 bg-gray-50 p-6 rounded border">
+                    <h4 class="font-bold mb-2">📝 策略结案</h4>
+                    <textarea class="w-full p-3 border rounded mb-3" rows="3" placeholder="请解释：为什么你选择这个阈值？你如何平衡‘坏账风险’与‘业务规模’？"></textarea>
+                    <button onclick="submitReport()" class="st-btn w-auto px-6">提交给董事会</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScript 逻辑 -->
+    <script>
+        // === 全局状态 ===
+        const state = {
+            cleaned: false,
+            trained: false,
+            data: [], // 模拟数据
+            modelC: 1.0,
+            threshold: 0.5
+        };
+
+        const C_VALUES = [0.001, 0.01, 0.1, 1.0, 10.0, 100.0];
+
+        // === 初始化：生成假数据 ===
+        function initData() {
+            // 生成 10 条预览数据用于表格展示
+            const tableBody = document.getElementById('raw-data-table');
+            let html = `<thead><tr><th>Client_ID</th><th>Age</th><th>Income</th><th>Loan_Amount</th><th>Credit_Score</th></tr></thead><tbody>`;
+            
+            // 正常数据
+            for(let i=0; i<8; i++) {
+                html += `<tr>
+                    <td>C000${i}</td>
+                    <td>${30 + Math.floor(Math.random()*20)}</td>
+                    <td>${40000 + Math.floor(Math.random()*30000)}</td>
+                    <td>${10000 + Math.floor(Math.random()*10000)}</td>
+                    <td>${600 + Math.floor(Math.random()*100)}</td>
+                </tr>`;
+            }
+            // 脏数据
+            html += `<tr class="bg-red-50"><td>C0008</td><td><b>148</b></td><td>65000</td><td>12000</td><td>620</td></tr>`;
+            html += `<tr class="bg-red-50"><td>C0009</td><td>45</td><td><b>NaN</b></td><td>15000</td><td>580</td></tr>`;
+            html += `</tbody>`;
+            tableBody.innerHTML = html;
+
+            // 绘制 Dashboard 图表
+            const trace = {
+                x: Array.from({length: 500}, () => 650 + Math.random()*50), // 模拟信用分
+                type: 'histogram',
+                marker: { color: '#3B82F6' },
+                opacity: 0.7
+            };
+            Plotly.newPlot('chart-dashboard-dist', [trace], {
+                title: '原始数据预览：信用分分布',
+                margin: { t: 40, b: 40, l: 40, r: 20 },
+                height: 300
+            });
+        }
+
+        // === 页面切换逻辑 ===
+        function switchPage(pageId) {
+            // Update Nav UI
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const navIndex = ['dashboard', 'data-studio', 'algo-lab', 'boardroom'].indexOf(pageId);
+            document.querySelectorAll('.nav-item')[navIndex].classList.add('active');
+
+            // Show/Hide Pages
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(`page-${pageId}`).classList.add('active');
+
+            // 触发重新绘制，因为 Plotly 在 display:none 容器中显示会有尺寸问题
+            window.dispatchEvent(new Event('resize'));
+        }
+
+        function switchTab(mod, tabId) {
+            // Tabs UI logic
+            document.querySelectorAll(`.${mod}-tab-btn`).forEach(el => {
+                el.classList.remove('text-blue-600', 'border-blue-600', 'active');
+                el.classList.add('border-transparent', 'hover:text-gray-600');
+            });
+            const btn = document.getElementById(`tab-btn-${mod}-${tabId}`);
+            btn.classList.add('text-blue-600', 'border-blue-600', 'active');
+            btn.classList.remove('border-transparent');
+
+            // Content logic
+            document.getElementById(`tab-content-${mod}-review`).classList.add('hidden');
+            document.getElementById(`tab-content-${mod}-clean`).classList.add('hidden');
+            document.getElementById(`tab-content-${mod}-${tabId}`).classList.remove('hidden');
+        }
+
+        // === Data Studio 逻辑 ===
+        function askAI(type) {
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.innerText = "AI 思考中...";
+            btn.disabled = true;
+
+            setTimeout(() => {
+                btn.innerText = originalText;
+                btn.disabled = false;
+                const responseDiv = document.getElementById(`ai-response-${type}`);
+                responseDiv.classList.remove('hidden');
+                responseDiv.innerHTML = `
+                    <b>AI 建议方案：</b><br>
+                    1. <b>缺失值处理</b>：使用中位数填充 Income。<br>
+                    2. <b>异常值处理</b>：过滤 Age > 100 的记录。<br>
+                    <div class="bg-gray-200 p-2 rounded mt-2 text-xs font-mono">
+                        df['Income'].fillna(df['Income'].median(), inplace=True)<br>
+                        df = df[df['Age'] <= 100]
+                    </div>
+                `;
+            }, 800);
+        }
+
+        function executeClean() {
+            const btn = document.getElementById('btn-execute-clean');
+            btn.innerText = "执行中...";
+            setTimeout(() => {
+                state.cleaned = true;
+                document.getElementById('clean-success-msg').classList.remove('hidden');
+                document.getElementById('status-clean').classList.add('success');
+                document.getElementById('algo-lock-msg').classList.add('hidden');
+                document.getElementById('algo-content').classList.remove('hidden');
+                btn.innerText = "已执行";
+                btn.disabled = true;
+                
+                // 庆祝特效
+                confettiEffect();
+            }, 600);
+        }
+
+        // === Algo Lab 逻辑 ===
+        const cSlider = document.getElementById('c-slider');
+        cSlider.addEventListener('input', (e) => {
+            const val = C_VALUES[e.target.value];
+            document.getElementById('c-value-display').innerText = val;
+            state.modelC = val;
+        });
+
+        function trainModel() {
+            const btn = event.target;
+            btn.innerText = "训练中...";
+            btn.disabled = true;
+
+            setTimeout(() => {
+                state.trained = true;
+                document.getElementById('status-train').classList.add('success');
+                document.getElementById('train-placeholder').classList.add('hidden');
+                document.getElementById('train-results').classList.remove('hidden');
+                document.getElementById('board-lock-msg').classList.add('hidden');
+                document.getElementById('board-content').classList.remove('hidden');
+                document.getElementById('dash-model-status').innerText = "Ready";
+                document.getElementById('dash-model-status').classList.replace('text-gray-400', 'text-green-600');
+                btn.innerText = "重新训练";
+                btn.disabled = false;
+
+                // 模拟根据 C 值变化的准确率
+                let trainAcc, testAcc, statusText, statusColor;
+                const cVal = state.modelC;
+
+                if (cVal <= 0.01) {
+                    trainAcc = "68.5%"; testAcc = "67.2%"; // 欠拟合
+                    statusText = "⚠️ 欠拟合 (Underfitting)"; statusColor = "text-yellow-600";
+                } else if (cVal >= 100) {
+                    trainAcc = "92.1%"; testAcc = "71.4%"; // 过拟合
+                    statusText = "⚠️ 过拟合 (Overfitting)"; statusColor = "text-red-600";
+                } else {
+                    trainAcc = "84.3%"; testAcc = "82.8%"; // 良好
+                    statusText = "✅ 泛化良好"; statusColor = "text-green-600";
+                }
+
+                document.getElementById('res-train-acc').innerText = trainAcc;
+                document.getElementById('res-test-acc').innerText = testAcc;
+                const statusEl = document.getElementById('res-status');
+                statusEl.innerText = statusText;
+                statusEl.className = `text-xs font-bold mt-1 ${statusColor}`;
+
+                // 绘制特征重要性
+                const trace = {
+                    x: [0.45, 0.35, -0.2, -0.6],
+                    y: ['Credit_Score', 'Income', 'Age', 'Loan_Amount'],
+                    type: 'bar',
+                    orientation: 'h',
+                    marker: {
+                        color: ['#3B82F6', '#3B82F6', '#EF4444', '#EF4444']
+                    }
+                };
+                Plotly.newPlot('chart-feature-imp', [trace], {
+                    title: '特征重要性 (Feature Importance)',
+                    margin: { t: 40, l: 100, r: 20, b: 30 },
+                    height: 300
+                });
+                
+                // 触发 Boardroom 初始计算
+                updateBoardroom();
+
+            }, 1000);
+        }
+
+        // === Boardroom 逻辑 ===
+        function updateBoardroom() {
+            if (!state.trained) return;
+
+            const threshold = document.getElementById('threshold-slider').value / 100;
+            document.getElementById('thresh-val').innerText = threshold.toFixed(2);
+            
+            const profitPerLoan = parseInt(document.getElementById('profit-per-loan').value);
+            const lossPerDefault = parseInt(document.getElementById('loss-per-default').value);
+
+            // 模拟计算 (基于 1500 个样本的分布)
+            // 假设好人坏人比例 8:2
+            // 假设模型输出概率分布：坏人偏向 0.8，好人偏向 0.2
+            
+            // 为了生成平滑曲线，我们定义两个正态分布模拟 probs
+            // Good users: mean 0.3, std 0.15
+            // Bad users: mean 0.7, std 0.15
+            // Total users = 1000 for simplicity
+            const totalGood = 1200;
+            const totalBad = 300;
+            
+            // 简单的累积分布函数模拟 (CDF)
+            const getRate = (thresh, mean, std) => {
+                // 返回 > thresh 的比例 (即被模型判为坏人的比例)
+                // 这是一个简化，实际上应该积分 PDF
+                // 这里用简单的 Logistic 函数近似 CDF
+                const k = 1.702; // 常数
+                const z = (thresh - mean) / std;
+                return 1 / (1 + Math.exp(k * z)); // > thresh 的反向
+            };
+
+            // 计算当前阈值的具体数值
+            // 1. 对于坏人 (Bad Users, Mean=0.7):
+            //    Reject Rate = P(prob > thresh)
+            //    Default Count (放贷给坏人) = TotalBad * (1 - RejectRate)
+            let badRejectRate = 0; 
+            if (threshold < 0.7) badRejectRate = 0.5 + (0.7 - threshold)*1.5; // 简化的线性模拟
+            else badRejectRate = 0.5 - (threshold - 0.7)*2;
+            badRejectRate = Math.max(0, Math.min(1, badRejectRate));
+            
+            // 更简单的硬编码模拟以保证曲线好看
+            // 放进来的坏人数量 (False Negative)
+            // 阈值越高，放进来的坏人越多
+            const defaults = Math.floor(totalBad * (threshold * threshold)); 
+            
+            // 放进来的好人数量 (True Negative)
+            // 阈值越高，放进来的好人越多
+            const paybacks = Math.floor(totalGood * Math.min(1, threshold + 0.1));
+
+            // 被拒的好人 (False Positive)
+            const missed = totalGood - paybacks;
+            
+            const loansGiven = defaults + paybacks;
+            const revenue = paybacks * profitPerLoan;
+            const losses = defaults * lossPerDefault;
+            const netProfit = revenue - losses;
+
+            // 更新 UI
+            document.getElementById('res-loans-given').innerText = loansGiven;
+            document.getElementById('res-defaults').innerText = defaults;
+            document.getElementById('res-missed').innerText = missed;
+            const profitEl = document.getElementById('res-profit');
+            profitEl.innerText = `¥ ${netProfit.toLocaleString()}`;
+            profitEl.className = netProfit > 0 ? "text-2xl font-bold text-green-600" : "text-2xl font-bold text-red-600";
+
+            // 绘制利润曲线
+            drawProfitCurve(profitPerLoan, lossPerDefault, threshold, netProfit);
+        }
+
+        function drawProfitCurve(profitPerLoan, lossPerDefault, currentThresh, currentProfit) {
+            const xData = [];
+            const yData = [];
+            
+            const totalGood = 1200;
+            const totalBad = 300;
+
+            for(let t=0; t<=1.0; t+=0.02) {
+                xData.push(t);
+                // 使用与上方相同的模拟逻辑
+                const defs = Math.floor(totalBad * (t * t));
+                const pays = Math.floor(totalGood * Math.min(1, t + 0.1));
+                const p = (pays * profitPerLoan) - (defs * lossPerDefault);
+                yData.push(p);
+            }
+
+            const traceLine = {
+                x: xData,
+                y: yData,
+                type: 'scatter',
+                mode: 'lines',
+                name: '净利润曲线',
+                line: { color: '#10B981', width: 3 }
+            };
+
+            const tracePoint = {
+                x: [currentThresh],
+                y: [currentProfit],
+                mode: 'markers',
+                marker: { size: 12, color: 'red' },
+                name: '当前策略'
+            };
+
+            Plotly.newPlot('chart-profit-curve', [traceLine, tracePoint], {
+                title: '利润全景图',
+                margin: { t: 40, l: 50, r: 20, b: 30 },
+                xaxis: { title: '风险拒绝阈值' },
+                yaxis: { title: '净利润' },
+                height: 400,
+                showlegend: false
+            });
+        }
+
+        function submitReport() {
+            alert("提交成功！你的策略将被纳入本季度风控复盘会议。🎉");
+        }
+
+        function confettiEffect() {
+            // 简单的庆祝效果（仅打印日志代替复杂动画）
+            console.log("🎉 Confetti!");
+        }
+
+        // 启动
+        initData();
+
+    </script>
+</body>
+</html>
